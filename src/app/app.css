@@ -1,0 +1,54 @@
+/* Limita el ancho en pantallas muy grandes para que no se vea estirado */
+.container-fluid {
+  max-width: 1600px;
+}
+
+/* Estilo profesional para las tarjetas (Cards) */
+.card {
+  border: none;
+  border-radius: 12px; /* Bordes más redondeados */
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05); /* Sombra suave */
+  transition: transform 0.2s;
+}
+
+/* Encabezados de las tarjetas */
+.card-header {
+  font-weight: 600;
+  border-top-left-radius: 12px !important;
+  border-top-right-radius: 12px !important;
+}
+
+/* Mejoras en la tabla */
+.table th {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  letter-spacing: 0.5px;
+  color: #6c757d;
+}
+
+/* Efecto al pasar el mouse sobre un cliente */
+tbody tr:hover {
+  background-color: #f1f8ff; /* Azul muy clarito */
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+/* Fila seleccionada (Cliente Activo) */
+.table-active {
+  background-color: #e3f2fd !important; /* Azul activo */
+  border-left: 4px solid #0d6efd;
+}
+
+/* Botones pequeños */
+.btn-sm {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  border-radius: 6px;
+}
+
+/* Badges (Etiquetas de estado) */
+.badge {
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
