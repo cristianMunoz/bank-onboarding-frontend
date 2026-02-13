@@ -1,129 +1,126 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClientModule } from '@angular/common/http';
-import { ApiService } from './services/api';
+import { ApiService } from './services/api'; // Importación correcta
+import { NotificationService } from './services/notification.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, HttpClientModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './app.html',
-  styleUrls: ['./app.css']
+  styleUrl: './app.css'
 })
-export class App implements OnInit {
+export class AppComponent implements OnInit {
   clientes: any[] = [];
   cuentas: any[] = [];
   clienteSeleccionado: any = null;
+  form: any = { fullName: '', email: '', documentType: 'CC', documentNumber: '' };
   esEdicion = false;
 
-  form = { id: null, documentType: 'CC', documentNumber: '', fullName: '', email: '' };
-
-  constructor(private api: ApiService) {}
+  constructor(
+    private api: ApiService,
+    private notification: NotificationService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit() {
     this.cargarClientes();
   }
 
   cargarClientes() {
-    this.api.getCustomers().subscribe({
-      next: (data) => this.clientes = data,
-      error: (e: any) => console.error('Error carga:', e) // Corrección de tipo
+    this.api.getAll().subscribe({
+      next: (data: any) => {
+        this.clientes = data;
+        this.cdr.detectChanges(); // Asegura el refresco visual inmediato
+      },
+      error: () => this.notification.error('Error', 'No se pudieron cargar los datos.')
     });
-  }
-
-  private manejarError(err: any, contexto: string) { // Corrección de tipo
-    console.error(`Error en ${contexto}:`, err);
-    let mensaje = err.error?.message;
-    if (!mensaje) mensaje = err.error?.error;
-    if (!mensaje) mensaje = 'Error de conexión o validación.';
-    alert(`❌ Error en ${contexto}:\n\n${mensaje}`);
   }
 
   guardar() {
-    if (!this.form.fullName || !this.form.documentNumber || !this.form.email) {
-      alert('⚠️ Completa todos los campos obligatorios.');
-      return;
+    if (this.esEdicion) {
+      this.api.updateC(this.clienteSeleccionado.id, this.form).subscribe({
+        next: () => {
+          this.cargarClientes();
+          this.notification.success('Datos actualizados.');
+          this.limpiar();
+        },
+        error: (err: any) => this.notification.error('Error', err.error.message)
+      });
+    } else {
+      this.api.createC(this.form).subscribe({
+        next: () => {
+          this.cargarClientes();
+          this.notification.success('Cliente vinculado exitosamente.');
+          this.limpiar();
+        },
+        error: (err: any) => this.notification.error('Error', err.error.message)
+      });
     }
-
-    const request = this.esEdicion
-      ? this.api.updateCustomer(this.form.id!, this.form)
-      : this.api.createCustomer(this.form);
-
-    request.subscribe({
-      next: () => {
-        alert(this.esEdicion ? '✅ Actualizado' : '✅ Creado');
-        this.limpiar();
-        this.cargarClientes();
-      },
-      error: (err: any) => this.manejarError(err, 'Guardar') // Corrección de tipo
-    });
   }
 
   editar(c: any) {
     this.esEdicion = true;
+    this.clienteSeleccionado = c;
     this.form = { ...c };
-    alert(`✏️ Editando a: ${c.fullName}`);
+    this.verCuentas(c);
   }
 
   eliminarCliente(id: number) {
-    if(!confirm('¿Eliminar cliente?')) return;
-
-    this.api.deleteCustomer(id).subscribe({
-      next: (res: any) => {
-        alert('🗑️ ' + res.message);
+    this.api.deleteC(id).subscribe({
+      next: () => {
         this.cargarClientes();
-        if (this.clienteSeleccionado?.id === id) {
-          this.clienteSeleccionado = null;
-          this.cuentas = [];
-        }
+        this.notification.success('Cliente eliminado.');
+        if (this.clienteSeleccionado?.id === id) this.limpiar();
       },
-      error: (err: any) => this.manejarError(err, 'Eliminar Cliente') // Corrección de tipo
+      error: (err: any) => this.notification.error('No se puede eliminar', err.error.message)
+    });
+  }
+
+  verCuentas(c: any) {
+    this.clienteSeleccionado = c;
+    this.api.getA(c.id).subscribe({
+      next: (data: any) => {
+        this.cuentas = Array.isArray(data) ? data : [];
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  crearCuenta() {
+    this.api.createA({ customerId: this.clienteSeleccionado.id }).subscribe({
+      next: () => {
+        this.notification.success('Nueva cuenta abierta.');
+        this.verCuentas(this.clienteSeleccionado);
+      }
+    });
+  }
+
+  cambiarEstado(cta: any) {
+    const nuevoEstado = cta.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    this.api.updateStatus(cta.id, nuevoEstado).subscribe({
+      next: () => {
+        this.notification.success('Estado actualizado.');
+        this.verCuentas(this.clienteSeleccionado);
+      }
+    });
+  }
+
+  eliminarCuenta(id: number) {
+    this.api.deleteA(id).subscribe({
+      next: () => {
+        this.notification.success('Cuenta cerrada.');
+        this.verCuentas(this.clienteSeleccionado);
+      }
     });
   }
 
   limpiar() {
     this.esEdicion = false;
-    this.form = { id: null, documentType: 'CC', documentNumber: '', fullName: '', email: '' };
-  }
-
-  verCuentas(c: any) {
-    this.clienteSeleccionado = c;
+    this.clienteSeleccionado = null;
     this.cuentas = [];
-    this.api.getAccounts(c.id).subscribe({
-      next: (resp: any) => this.cuentas = Array.isArray(resp) ? resp : (resp.data || []),
-      error: (err: any) => this.manejarError(err, 'Ver Cuentas') // Corrección de tipo
-    });
-  }
-
-  crearCuenta() {
-    if (!this.clienteSeleccionado) return;
-    this.api.createAccount({ customerId: this.clienteSeleccionado.id }).subscribe({
-      next: () => {
-        alert('🏦 Cuenta creada');
-        this.verCuentas(this.clienteSeleccionado);
-      },
-      error: (err: any) => this.manejarError(err, 'Crear Cuenta') // Corrección de tipo
-    });
-  }
-
-  cambiarEstado(cta: any) {
-    const nuevo = cta.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-    // Ahora sí encontrará este método porque actualizamos api.ts
-    this.api.updateAccountStatus(cta.id, nuevo).subscribe({
-      next: () => this.verCuentas(this.clienteSeleccionado),
-      error: (err: any) => this.manejarError(err, 'Cambiar Estado') // Corrección de tipo
-    });
-  }
-
-  eliminarCuenta(id: number) {
-    if(!confirm('¿Cerrar cuenta?')) return;
-    this.api.deleteAccount(id).subscribe({
-      next: (res: any) => {
-        alert('🗑️ ' + res.message);
-        this.verCuentas(this.clienteSeleccionado);
-      },
-      error: (err: any) => this.manejarError(err, 'Eliminar Cuenta') // Corrección de tipo
-    });
+    this.form = { fullName: '', email: '', documentType: 'CC', documentNumber: '' };
+    this.cdr.detectChanges();
   }
 }

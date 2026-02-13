@@ -6,41 +6,41 @@ import { Observable } from 'rxjs';
   providedIn: 'root'
 })
 export class ApiService {
-  private url = 'http://localhost:8080/api'; // Tu Backend
+  private url = 'http://localhost:8080/api';
 
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient) {}
 
-  // --- CLIENTES ---
-  getCustomers(): Observable<any> {
+  // Métodos para Clientes
+  getAll(): Observable<any> {
     return this.http.get(`${this.url}/customers`);
   }
 
-  createCustomer(customer: any): Observable<any> {
-    return this.http.post(`${this.url}/customers`, customer);
+  createC(data: any): Observable<any> {
+    return this.http.post(`${this.url}/customers`, data);
   }
 
-  updateCustomer(id: number, customer: any): Observable<any> {
-    return this.http.put(`${this.url}/customers/${id}`, customer);
+  updateC(id: number, data: any): Observable<any> {
+    return this.http.put(`${this.url}/customers/${id}`, data);
   }
 
-  deleteCustomer(id: number): Observable<any> {
+  deleteC(id: number): Observable<any> {
     return this.http.delete(`${this.url}/customers/${id}`);
   }
 
-  // --- CUENTAS ---
-  getAccounts(customerId: number): Observable<any> {
+  // Métodos para Cuentas
+  getA(customerId: number): Observable<any> {
     return this.http.get(`${this.url}/accounts?customerId=${customerId}`);
   }
 
-  createAccount(account: any): Observable<any> {
-    return this.http.post(`${this.url}/accounts`, account);
+  createA(data: any): Observable<any> {
+    return this.http.post(`${this.url}/accounts`, data);
   }
 
-  updateAccountStatus(id: number, status: string): Observable<any> {
+  updateStatus(id: number, status: string): Observable<any> {
     return this.http.patch(`${this.url}/accounts/${id}/status?status=${status}`, {});
   }
 
-  deleteAccount(id: number): Observable<any> {
+  deleteA(id: number): Observable<any> {
     return this.http.delete(`${this.url}/accounts/${id}`);
   }
 }
